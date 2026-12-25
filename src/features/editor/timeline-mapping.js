@@ -16,6 +16,26 @@
 /** Default number of thumbnail samples shown in the filmstrip */
 export const DEFAULT_THUMBNAIL_COUNT = 30;
 
+/** Minimum thumbnail cell width (CSS px) so frame content stays legible */
+export const MIN_THUMBNAIL_WIDTH = 68;
+
+/** Inter-cell gap (CSS px) matching `.tl-filmstrip { gap: 2px }` */
+export const THUMBNAIL_GAP = 2;
+
+/**
+ * Compute how many filmstrip thumbnails fit cleanly inside a track without
+ * crushing cells into narrow clipped strips. Falls back to `maxCount` when
+ * track width has not been measured yet (e.g. headless/jsdom tests).
+ * @param {number} trackWidth - Measured track width in CSS pixels
+ * @param {number} [maxCount=DEFAULT_THUMBNAIL_COUNT]
+ * @returns {number}
+ */
+export function getOptimalThumbnailCount(trackWidth, maxCount = DEFAULT_THUMBNAIL_COUNT) {
+  if (!Number.isFinite(trackWidth) || trackWidth <= 0) return maxCount;
+  const count = Math.floor((trackWidth + THUMBNAIL_GAP) / (MIN_THUMBNAIL_WIDTH + THUMBNAIL_GAP));
+  return Math.max(2, Math.min(maxCount, count));
+}
+
 /**
  * Build the list of frame indices used to populate the filmstrip, evenly
  * distributed across [0, totalFrames - 1]. Always includes frame 0 and the

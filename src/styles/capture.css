@@ -263,17 +263,20 @@
 .capture-stage-chip {
   display: inline-block;
   margin-right: 2px;
-  padding: 0 6px;
+  padding: 1px 6px;
   border-radius: var(--radius-sm);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
   font-weight: 600;
+  font-size: 0.92em;
+  line-height: 1.35;
 }
 
 .capture-stage-chip--quiet {
-  background: var(--color-surface);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--color-border);
   color: var(--color-text);
-  box-shadow: none;
 }
 
 /* One orchestrated entrance: the title card settles in once, on load */
@@ -712,13 +715,14 @@
   .capture-content {
     flex-direction: column;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .capture-preview-panel {
     flex: none;
     overflow: visible;
   }
   .capture-preview-wrapper {
-    padding: var(--space-4);
+    padding: var(--space-3);
     overflow: visible;
   }
   .capture-sidebar {
@@ -727,19 +731,58 @@
     border-left: 0;
     border-top: 1px solid var(--color-border-subtle);
   }
+  .capture-sidebar .control-section {
+    padding: var(--space-4);
+  }
+  .capture-sidebar .control-section:last-child {
+    padding-bottom: var(--space-6);
+  }
+  .capture-actions {
+    gap: var(--space-2);
+  }
+  .btn-capture,
+  .btn-create-clip {
+    width: 100%;
+  }
   .capture-stage.empty-state {
     min-height: 0;
-    padding: var(--space-12) var(--space-5) var(--space-6);
+    max-height: none;
+    height: auto;
+    padding: var(--space-10) var(--space-4) var(--space-4);
   }
-  .capture-footer .footer-link:last-child {
-    display: none;
+  .capture-stage-hud {
+    top: var(--space-3);
+    left: var(--space-4);
+    right: var(--space-4);
+  }
+  .capture-stage-title.empty-state-title {
+    font-size: 1.5rem;
+    margin-bottom: var(--space-2);
+  }
+  .capture-stage-lede {
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    margin-bottom: var(--space-4);
   }
   .capture-stage-steps.empty-state-steps {
     grid-template-columns: 1fr;
   }
-  .capture-stage-hud {
-    left: var(--space-4);
-    right: var(--space-4);
+  .capture-stage-steps .empty-state-step {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-2) 0 0 0;
+    font-size: var(--font-size-xs);
+  }
+  .capture-stage-steps .empty-state-step-number {
+    min-width: 12px;
+  }
+  .capture-screen .capture-import-hint {
+    margin-top: var(--space-3);
+    font-size: var(--font-size-xs);
+  }
+  .capture-footer .footer-link:last-child {
+    display: none;
   }
 }
 
@@ -801,13 +844,12 @@
 @media (max-width: 720px) {
   .welcome {
     flex: none;
-    height: 170px;
-    margin-bottom: var(--space-6);
+    container-type: inline-size;
+    height: auto;
+    margin-bottom: var(--space-4);
   }
-  @supports not (container-type: size) {
-    .welcome-scene {
-      width: min(100%, 425px);
-    }
+  .welcome-scene {
+    width: min(100%, 425px);
   }
 }
 

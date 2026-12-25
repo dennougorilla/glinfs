@@ -396,15 +396,15 @@ export function drawStage(ctx, t, scene) {
   ctx.fillStyle = P.muted;
   font(500, 9, P.mono);
   ctx.textBaseline = 'middle';
-  ctx.fillText(`−${bufferSeconds}s`, 0, y0 - 9);
+  ctx.fillText(`−${bufferSeconds}s`, 0, y0 - 10);
   ctx.fillStyle = P.rec;
   ctx.textAlign = 'right';
-  ctx.fillText('now', 600, y0 - 9);
+  ctx.fillText('now', 599, y0 - 10);
   ctx.textAlign = 'left';
   const thumbs = thumbnails(buffers, cast, backdrop, plates, scale);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, y0, STRIP.now, 44);
+  ctx.rect(0, y0, STRIP.now, 42);
   ctx.clip();
   for (let i = 0; i < STRIP.frames; i++) {
     const x = i * STRIP.pitch - off;
@@ -426,7 +426,7 @@ export function drawStage(ctx, t, scene) {
   fade.addColorStop(0, 'rgba(0, 0, 0, 1)');
   fade.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = fade;
-  ctx.fillRect(0, y0, 108, 44);
+  ctx.fillRect(0, y0, 108, 42);
   ctx.restore();
   // the selection over the last frames
   if (p > BEATS.bracket[0]) {
@@ -434,15 +434,15 @@ export function drawStage(ctx, t, scene) {
     const bw = 300 * e;
     ctx.save();
     ctx.globalAlpha *= e;
-    rr(596 - bw, y0 + 1, bw, 41, 4, 'rgba(34, 211, 238, 0.08)');
+    rr(596 - bw, y0 + 2, bw, 38, 4, 'rgba(34, 211, 238, 0.08)');
     ctx.strokeStyle = P.cyan;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    roundRectPath(ctx, 597 - bw, y0 + 1, bw - 2, 40, 4);
+    roundRectPath(ctx, 597 - bw, y0 + 2, bw - 2, 38, 4);
     ctx.stroke();
     ctx.fillStyle = P.cyan;
-    ctx.fillRect(594 - bw, y0 + 9, 4, 25);
-    ctx.fillRect(594, y0 + 9, 4, 25);
+    ctx.fillRect(594 - bw, y0 + 9, 4, 24);
+    ctx.fillRect(594, y0 + 9, 4, 24);
     ctx.restore();
   }
   // "now": the live edge
@@ -450,7 +450,7 @@ export function drawStage(ctx, t, scene) {
   ctx.shadowColor = P.rec;
   ctx.shadowBlur = 6;
   ctx.fillStyle = P.rec;
-  ctx.fillRect(597, y0 - 4, 2, 48);
+  ctx.fillRect(597, y0 + 1, 2, 40);
   ctx.restore();
 
   // the loop fades in and out as one picture: erasing a share of every pixel

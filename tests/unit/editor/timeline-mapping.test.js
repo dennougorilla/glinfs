@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_THUMBNAIL_COUNT,
   frameToPercent,
   frameToThumbnailSlot,
+  getOptimalThumbnailCount,
   getThumbnailFrameIndices,
+  MIN_THUMBNAIL_WIDTH,
   percentToFrame,
+  THUMBNAIL_GAP,
 } from '../../../src/features/editor/timeline-mapping.js';
 
 describe('timeline-mapping (issue #99, fix 1)', () => {
@@ -89,6 +93,41 @@ describe('timeline-mapping (issue #99, fix 1)', () => {
 
     it('returns -1 for an empty clip', () => {
       expect(frameToThumbnailSlot(0, 0, 30)).toBe(-1);
+    });
+  });
+
+  describe('getOptimalThumbnailCount', () => {
+    it('falls back to maxCount when track width is unmeasured or non-positive', () => {
+      expect(getOptimalThumbnailCount(0)).toBe(DEFAULT_THUMBNAIL_COUNT);
+      expect(getOptimalThumbnailCount(-100)).toBe(DEFAULT_THUMBNAIL_COUNT);
+      expect(getOptimalThumbnailCount(Number.NaN, 20)).toBe(20);
+    });
+
+    it('adapts thumbnail count to track width so narrow tracks do not clip cells', () => {
+      const narrow = getOptimalThumbnailCount(980);
+      const desktop = getOptimalThumbnailCount(1236);
+
+      expect(narrow).toBe(
+        Math.floor((980 + THUMBNAIL_GAP) / (MIN_THUMBNAIL_WIDTH + THUMBNAIL_GAP)),
+      );
+      expect(desktop).toBe(
+        Math.floor((1236 + THUMBNAIL_GAP) / (MIN_THUMBNAIL_WIDTH + THUMBNAIL_GAP)),
+      );
+      expect(narrow).toBeLessThan(desktop);
+      expect(desktop).toBeLessThanOrEqual(DEFAULT_THUMBNAIL_COUNT);
+    });
+
+    it('accounts for the 2px inter-cell gap at the exact width threshold', () => {
+      const targetCount = 10;
+      const exactWidth = targetCount * MIN_THUMBNAIL_WIDTH + (targetCount - 1) * THUMBNAIL_GAP;
+
+      expect(getOptimalThumbnailCount(exactWidth)).toBe(targetCount);
+      expect(getOptimalThumbnailCount(exactWidth - 1)).toBe(targetCount - 1);
+    });
+
+    it('clamps to at least 2 thumbnails and at most maxCount', () => {
+      expect(getOptimalThumbnailCount(20)).toBe(2);
+      expect(getOptimalThumbnailCount(10000)).toBe(DEFAULT_THUMBNAIL_COUNT);
     });
   });
 });

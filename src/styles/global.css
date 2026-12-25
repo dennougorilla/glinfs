@@ -224,7 +224,7 @@ body {
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-weight: 500;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -235,7 +235,7 @@ body {
 }
 
 .step:hover:not(.step--disabled) {
-  color: var(--color-text-secondary);
+  color: var(--color-text);
   background: var(--color-surface);
 }
 
@@ -250,7 +250,7 @@ body {
 }
 
 .step--disabled {
-  opacity: 0.4;
+  color: var(--color-text-muted);
   cursor: not-allowed;
   pointer-events: none;
 }
@@ -303,7 +303,12 @@ body {
   font-family: var(--font-mono);
   font-size: var(--font-size-2xs);
   font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.step--disabled .step-number {
   color: var(--color-text-muted);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
 .step--active .step-number {
@@ -313,8 +318,8 @@ body {
 }
 
 .step--completed .step-number {
-  background: var(--color-primary-muted);
-  color: var(--color-primary);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-text);
   box-shadow: none;
 }
 
@@ -940,26 +945,32 @@ input[type="checkbox"] {
 }
 
 /* Responsive header for small screens */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .app-header {
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
   }
 
   .step-indicator {
-    gap: var(--space-1);
+    gap: 2px;
+    padding: 2px;
   }
 
-  .step-label {
-    display: none;
+  .step {
+    height: 28px;
+    padding: 0 var(--space-2) 0 6px;
+    gap: 6px;
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
   }
 
   .step-number {
-    width: 24px;
-    height: 24px;
+    width: 18px;
+    height: 18px;
   }
 
   .step-connector {
-    width: 20px;
+    width: 10px;
   }
 
   /* The logo mark is aria-hidden, so the name only hides visually:
@@ -976,6 +987,16 @@ input[type="checkbox"] {
 
   .app-logo .app-version {
     display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .step-label {
+    display: none;
+  }
+
+  .step {
+    padding: 0 var(--space-1);
   }
 }
 

@@ -15,6 +15,7 @@ import { getClipFps } from './core.js';
 import {
   DEFAULT_THUMBNAIL_COUNT,
   frameToPercent,
+  getOptimalThumbnailCount,
   getThumbnailFrameIndices,
   percentToFrame,
 } from './timeline-mapping.js';
@@ -55,6 +56,7 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
     isDrawingSelection: false,
     activeHandle: /** @type {'start' | 'end' | null} */ (null),
     dragStartFrame: 0,
+    handlePointerOffsetX: 0,
   };
 
   // Main timeline wrapper
@@ -101,42 +103,57 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
   // Filmstrip background (thumbnails) - uses ThumbnailCache for performance
   const filmstrip = createElement('div', { className: 'tl-filmstrip' });
   const thumbnailCache = getThumbnailCache();
-  const thumbnailFrameIndices = getThumbnailFrameIndices(totalFrames, MAX_THUMBNAILS);
+  let renderedThumbnailCount = 0;
 
-  for (const i of thumbnailFrameIndices) {
-    const thumb = createElement('div', {
-      className: 'tl-frame',
-      'data-frame': String(i),
-    });
+  /**
+   * Populate the filmstrip with `thumbnailCount` evenly-sampled frames.
+   * Re-runs only when the target count changes (e.g. on viewport resize).
+   * @param {number} thumbnailCount
+   */
+  const populateFilmstrip = (thumbnailCount) => {
+    const thumbnailFrameIndices = getThumbnailFrameIndices(totalFrames, thumbnailCount);
+    if (thumbnailFrameIndices.length === renderedThumbnailCount) return;
+    renderedThumbnailCount = thumbnailFrameIndices.length;
 
-    const frame = clip.frames[i];
-    if (frame) {
-      try {
-        // Check cache first (sync) - reuse on subsequent renders
-        let canvas = thumbnailCache.get(frame.id, thumbnailSize);
-        if (!canvas) {
-          // Generate and cache for future renders
-          canvas = createThumbnailCanvas(frame, thumbnailSize);
-          thumbnailCache.addCanvas(frame.id, thumbnailSize, canvas);
+    const fragment = document.createDocumentFragment();
+    for (const i of thumbnailFrameIndices) {
+      const thumb = createElement('div', {
+        className: 'tl-frame',
+        'data-frame': String(i),
+      });
+
+      const frame = clip.frames[i];
+      if (frame) {
+        try {
+          // Check cache first (sync) - reuse on subsequent renders
+          let canvas = thumbnailCache.get(frame.id, thumbnailSize);
+          if (!canvas) {
+            // Generate and cache for future renders
+            canvas = createThumbnailCanvas(frame, thumbnailSize);
+            thumbnailCache.addCanvas(frame.id, thumbnailSize, canvas);
+          }
+          // Copy canvas content using drawImage (cloneNode doesn't copy pixel data)
+          const canvasClone = document.createElement('canvas');
+          canvasClone.width = canvas.width;
+          canvasClone.height = canvas.height;
+          const cloneCtx = canvasClone.getContext('2d');
+          if (cloneCtx) {
+            cloneCtx.drawImage(canvas, 0, 0);
+          }
+          canvasClone.className = 'tl-frame-canvas';
+          canvasClone.setAttribute('draggable', 'false');
+          thumb.appendChild(canvasClone);
+        } catch {
+          // Graceful degradation - show empty frame on error
         }
-        // Copy canvas content using drawImage (cloneNode doesn't copy pixel data)
-        const canvasClone = document.createElement('canvas');
-        canvasClone.width = canvas.width;
-        canvasClone.height = canvas.height;
-        const cloneCtx = canvasClone.getContext('2d');
-        if (cloneCtx) {
-          cloneCtx.drawImage(canvas, 0, 0);
-        }
-        canvasClone.className = 'tl-frame-canvas';
-        canvasClone.setAttribute('draggable', 'false');
-        thumb.appendChild(canvasClone);
-      } catch {
-        // Graceful degradation - show empty frame on error
       }
+
+      fragment.appendChild(thumb);
     }
 
-    filmstrip.appendChild(thumb);
-  }
+    filmstrip.replaceChildren(fragment);
+  };
+
   track.appendChild(filmstrip);
 
   // ═══════════════════════════════════════════════════════════
@@ -230,12 +247,15 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
   // ═══════════════════════════════════════════════════════════
   // HELPER: Convert mouse position to frame
   // ═══════════════════════════════════════════════════════════
-  const getFrameFromEvent = (e) => {
+  const getFrameFromClientX = (clientX) => {
     const rect = track.getBoundingClientRect();
-    const x = e.clientX - rect.left;
+    if (rect.width <= 0) return 0;
+    const x = clientX - rect.left;
     const progress = clamp(x / rect.width, 0, 1) * 100;
     return percentToFrame(progress, totalFrames);
   };
+
+  const getFrameFromEvent = (e) => getFrameFromClientX(e.clientX);
 
   const getPercentFromFrame = (frame) => {
     return frameToPercent(frame, totalFrames);
@@ -259,6 +279,11 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
     state.isDraggingHandle = true;
     state.activeHandle = type;
 
+    const rect = track.getBoundingClientRect();
+    const edgeFrame = type === 'start' ? state.range.start : state.range.end;
+    const edgeX = rect.left + (getPercentFromFrame(edgeFrame) / 100) * rect.width;
+    state.handlePointerOffsetX = rect.width > 0 ? e.clientX - edgeX : 0;
+
     const handle = type === 'start' ? handleIn : handleOut;
     handle.classList.add('tl-handle--dragging');
     timeline.classList.add('tl--dragging');
@@ -269,34 +294,41 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
   const onHandleMouseMove = (e) => {
     if (!state.isDraggingHandle || !state.activeHandle) return;
 
-    const frameIndex = getFrameFromEvent(e);
+    const frameIndex = getFrameFromClientX(e.clientX - state.handlePointerOffsetX);
 
+    let activeFrame;
     if (state.activeHandle === 'start') {
       // Start handle: can't go past end - MIN_SELECTION_FRAMES
-      const newStart = Math.min(frameIndex, state.range.end - MIN_SELECTION_FRAMES);
+      const newStart = Math.max(0, Math.min(frameIndex, state.range.end - MIN_SELECTION_FRAMES));
+      activeFrame = newStart;
       updateRange({
-        start: Math.max(0, newStart),
+        start: newStart,
         end: state.range.end,
       });
     } else {
       // End handle: can't go before start + MIN_SELECTION_FRAMES
-      const newEnd = Math.max(frameIndex, state.range.start + MIN_SELECTION_FRAMES);
+      const newEnd = Math.min(
+        totalFrames - 1,
+        Math.max(frameIndex, state.range.start + MIN_SELECTION_FRAMES),
+      );
+      activeFrame = newEnd;
       updateRange({
         start: state.range.start,
-        end: Math.min(totalFrames - 1, newEnd),
+        end: newEnd,
       });
     }
 
     // Show hover time during drag
     hoverIndicator.style.display = 'block';
-    hoverIndicator.style.left = `${getPercentFromFrame(frameIndex)}%`;
-    hoverIndicator.querySelector('.tl-hover-time').textContent = frameToClock(frameIndex, fps);
+    hoverIndicator.style.left = `${getPercentFromFrame(activeFrame)}%`;
+    hoverIndicator.querySelector('.tl-hover-time').textContent = frameToClock(activeFrame, fps);
   };
 
   const onHandleMouseUp = () => {
     if (!state.isDraggingHandle) return;
 
     state.isDraggingHandle = false;
+    state.handlePointerOffsetX = 0;
     handleIn.classList.remove('tl-handle--dragging');
     handleOut.classList.remove('tl-handle--dragging');
     timeline.classList.remove('tl--dragging');
@@ -471,6 +503,19 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
   // ═══════════════════════════════════════════════════════════
   container.innerHTML = '';
   container.appendChild(timeline);
+
+  // Adapt thumbnail density to the rendered track width so narrow viewports
+  // never crush thumbnails into clipped slivers.
+  populateFilmstrip(getOptimalThumbnailCount(track.clientWidth, MAX_THUMBNAILS));
+
+  if (typeof ResizeObserver === 'function') {
+    const resizeObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect?.width ?? track.clientWidth;
+      populateFilmstrip(getOptimalThumbnailCount(width, MAX_THUMBNAILS));
+    });
+    resizeObserver.observe(track);
+    cleanups.push(() => resizeObserver.disconnect());
+  }
 
   return () => {
     cleanups.forEach((fn) => {
