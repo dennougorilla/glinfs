@@ -7,6 +7,7 @@ import {
   getThumbnailFrameIndices,
   MIN_THUMBNAIL_WIDTH,
   percentToFrame,
+  THUMBNAIL_GAP,
 } from '../../../src/features/editor/timeline-mapping.js';
 
 describe('timeline-mapping (issue #99, fix 1)', () => {
@@ -106,10 +107,22 @@ describe('timeline-mapping (issue #99, fix 1)', () => {
       const narrow = getOptimalThumbnailCount(980);
       const desktop = getOptimalThumbnailCount(1236);
 
-      expect(narrow).toBe(Math.floor(980 / MIN_THUMBNAIL_WIDTH));
-      expect(desktop).toBe(Math.floor(1236 / MIN_THUMBNAIL_WIDTH));
+      expect(narrow).toBe(
+        Math.floor((980 + THUMBNAIL_GAP) / (MIN_THUMBNAIL_WIDTH + THUMBNAIL_GAP)),
+      );
+      expect(desktop).toBe(
+        Math.floor((1236 + THUMBNAIL_GAP) / (MIN_THUMBNAIL_WIDTH + THUMBNAIL_GAP)),
+      );
       expect(narrow).toBeLessThan(desktop);
       expect(desktop).toBeLessThanOrEqual(DEFAULT_THUMBNAIL_COUNT);
+    });
+
+    it('accounts for the 2px inter-cell gap at the exact width threshold', () => {
+      const targetCount = 10;
+      const exactWidth = targetCount * MIN_THUMBNAIL_WIDTH + (targetCount - 1) * THUMBNAIL_GAP;
+
+      expect(getOptimalThumbnailCount(exactWidth)).toBe(targetCount);
+      expect(getOptimalThumbnailCount(exactWidth - 1)).toBe(targetCount - 1);
     });
 
     it('clamps to at least 2 thumbnails and at most maxCount', () => {

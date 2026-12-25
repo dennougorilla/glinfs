@@ -56,6 +56,7 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
     isDrawingSelection: false,
     activeHandle: /** @type {'start' | 'end' | null} */ (null),
     dragStartFrame: 0,
+    handlePointerOffsetX: 0,
   };
 
   // Main timeline wrapper
@@ -246,12 +247,15 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
   // ═══════════════════════════════════════════════════════════
   // HELPER: Convert mouse position to frame
   // ═══════════════════════════════════════════════════════════
-  const getFrameFromEvent = (e) => {
+  const getFrameFromClientX = (clientX) => {
     const rect = track.getBoundingClientRect();
-    const x = e.clientX - rect.left;
+    if (rect.width <= 0) return 0;
+    const x = clientX - rect.left;
     const progress = clamp(x / rect.width, 0, 1) * 100;
     return percentToFrame(progress, totalFrames);
   };
+
+  const getFrameFromEvent = (e) => getFrameFromClientX(e.clientX);
 
   const getPercentFromFrame = (frame) => {
     return frameToPercent(frame, totalFrames);
@@ -275,6 +279,11 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
     state.isDraggingHandle = true;
     state.activeHandle = type;
 
+    const rect = track.getBoundingClientRect();
+    const edgeFrame = type === 'start' ? state.range.start : state.range.end;
+    const edgeX = rect.left + (getPercentFromFrame(edgeFrame) / 100) * rect.width;
+    state.handlePointerOffsetX = rect.width > 0 ? e.clientX - edgeX : 0;
+
     const handle = type === 'start' ? handleIn : handleOut;
     handle.classList.add('tl-handle--dragging');
     timeline.classList.add('tl--dragging');
@@ -285,34 +294,41 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
   const onHandleMouseMove = (e) => {
     if (!state.isDraggingHandle || !state.activeHandle) return;
 
-    const frameIndex = getFrameFromEvent(e);
+    const frameIndex = getFrameFromClientX(e.clientX - state.handlePointerOffsetX);
 
+    let activeFrame;
     if (state.activeHandle === 'start') {
       // Start handle: can't go past end - MIN_SELECTION_FRAMES
-      const newStart = Math.min(frameIndex, state.range.end - MIN_SELECTION_FRAMES);
+      const newStart = Math.max(0, Math.min(frameIndex, state.range.end - MIN_SELECTION_FRAMES));
+      activeFrame = newStart;
       updateRange({
-        start: Math.max(0, newStart),
+        start: newStart,
         end: state.range.end,
       });
     } else {
       // End handle: can't go before start + MIN_SELECTION_FRAMES
-      const newEnd = Math.max(frameIndex, state.range.start + MIN_SELECTION_FRAMES);
+      const newEnd = Math.min(
+        totalFrames - 1,
+        Math.max(frameIndex, state.range.start + MIN_SELECTION_FRAMES),
+      );
+      activeFrame = newEnd;
       updateRange({
         start: state.range.start,
-        end: Math.min(totalFrames - 1, newEnd),
+        end: newEnd,
       });
     }
 
     // Show hover time during drag
     hoverIndicator.style.display = 'block';
-    hoverIndicator.style.left = `${getPercentFromFrame(frameIndex)}%`;
-    hoverIndicator.querySelector('.tl-hover-time').textContent = frameToClock(frameIndex, fps);
+    hoverIndicator.style.left = `${getPercentFromFrame(activeFrame)}%`;
+    hoverIndicator.querySelector('.tl-hover-time').textContent = frameToClock(activeFrame, fps);
   };
 
   const onHandleMouseUp = () => {
     if (!state.isDraggingHandle) return;
 
     state.isDraggingHandle = false;
+    state.handlePointerOffsetX = 0;
     handleIn.classList.remove('tl-handle--dragging');
     handleOut.classList.remove('tl-handle--dragging');
     timeline.classList.remove('tl--dragging');

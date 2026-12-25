@@ -19,6 +19,9 @@ export const DEFAULT_THUMBNAIL_COUNT = 30;
 /** Minimum thumbnail cell width (CSS px) so frame content stays legible */
 export const MIN_THUMBNAIL_WIDTH = 68;
 
+/** Inter-cell gap (CSS px) matching `.tl-filmstrip { gap: 2px }` */
+export const THUMBNAIL_GAP = 2;
+
 /**
  * Compute how many filmstrip thumbnails fit cleanly inside a track without
  * crushing cells into narrow clipped strips. Falls back to `maxCount` when
@@ -29,7 +32,8 @@ export const MIN_THUMBNAIL_WIDTH = 68;
  */
 export function getOptimalThumbnailCount(trackWidth, maxCount = DEFAULT_THUMBNAIL_COUNT) {
   if (!Number.isFinite(trackWidth) || trackWidth <= 0) return maxCount;
-  return Math.max(2, Math.min(maxCount, Math.floor(trackWidth / MIN_THUMBNAIL_WIDTH)));
+  const count = Math.floor((trackWidth + THUMBNAIL_GAP) / (MIN_THUMBNAIL_WIDTH + THUMBNAIL_GAP));
+  return Math.max(2, Math.min(maxCount, count));
 }
 
 /**

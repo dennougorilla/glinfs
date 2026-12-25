@@ -245,9 +245,11 @@
 }
 
 /* Inline on the duration row so it stays cleanly aligned below the thumbnail
-   instead of straddling the card's top border */
+   instead of straddling the card's top border. Reserves trailing space for
+   the absolutely positioned 26px delete button on hover/focus/touch. */
 .clip-entries .clip-entry-editing-badge {
   margin-left: auto;
+  margin-right: calc(26px + var(--space-1));
   padding: 1px 6px;
   border-radius: var(--radius-sm);
   background: var(--color-primary);
