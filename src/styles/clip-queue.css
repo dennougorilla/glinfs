@@ -204,6 +204,7 @@
 }
 
 .clip-entries .clip-entry-info {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -243,20 +244,18 @@
   color: var(--color-text-muted);
 }
 
-/* Pinned to the card's top edge as a tab, so it never competes with the
-   duration for row width */
+/* Inline on the duration row so it stays cleanly aligned below the thumbnail
+   instead of straddling the card's top border */
 .clip-entries .clip-entry-editing-badge {
-  position: absolute;
-  top: -1px;
-  right: var(--space-2);
-  padding: 0 5px;
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-family: var(--font-family);
   font-size: var(--font-size-2xs);
   font-weight: 600;
-  line-height: 16px;
+  line-height: 15px;
 }
 
 /* Codec lifecycle indicator (#92): shown while an entry is compressing
@@ -367,8 +366,8 @@
   }
   .clip-entries .clip-entry-num {
     position: absolute;
-    top: var(--space-2);
-    left: var(--space-2);
+    top: 12px;
+    left: 12px;
     margin: 0;
     z-index: 1;
   }

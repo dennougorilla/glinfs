@@ -15,6 +15,7 @@ import { getClipFps } from './core.js';
 import {
   DEFAULT_THUMBNAIL_COUNT,
   frameToPercent,
+  getOptimalThumbnailCount,
   getThumbnailFrameIndices,
   percentToFrame,
 } from './timeline-mapping.js';
@@ -101,42 +102,57 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
   // Filmstrip background (thumbnails) - uses ThumbnailCache for performance
   const filmstrip = createElement('div', { className: 'tl-filmstrip' });
   const thumbnailCache = getThumbnailCache();
-  const thumbnailFrameIndices = getThumbnailFrameIndices(totalFrames, MAX_THUMBNAILS);
+  let renderedThumbnailCount = 0;
 
-  for (const i of thumbnailFrameIndices) {
-    const thumb = createElement('div', {
-      className: 'tl-frame',
-      'data-frame': String(i),
-    });
+  /**
+   * Populate the filmstrip with `thumbnailCount` evenly-sampled frames.
+   * Re-runs only when the target count changes (e.g. on viewport resize).
+   * @param {number} thumbnailCount
+   */
+  const populateFilmstrip = (thumbnailCount) => {
+    const thumbnailFrameIndices = getThumbnailFrameIndices(totalFrames, thumbnailCount);
+    if (thumbnailFrameIndices.length === renderedThumbnailCount) return;
+    renderedThumbnailCount = thumbnailFrameIndices.length;
 
-    const frame = clip.frames[i];
-    if (frame) {
-      try {
-        // Check cache first (sync) - reuse on subsequent renders
-        let canvas = thumbnailCache.get(frame.id, thumbnailSize);
-        if (!canvas) {
-          // Generate and cache for future renders
-          canvas = createThumbnailCanvas(frame, thumbnailSize);
-          thumbnailCache.addCanvas(frame.id, thumbnailSize, canvas);
+    const fragment = document.createDocumentFragment();
+    for (const i of thumbnailFrameIndices) {
+      const thumb = createElement('div', {
+        className: 'tl-frame',
+        'data-frame': String(i),
+      });
+
+      const frame = clip.frames[i];
+      if (frame) {
+        try {
+          // Check cache first (sync) - reuse on subsequent renders
+          let canvas = thumbnailCache.get(frame.id, thumbnailSize);
+          if (!canvas) {
+            // Generate and cache for future renders
+            canvas = createThumbnailCanvas(frame, thumbnailSize);
+            thumbnailCache.addCanvas(frame.id, thumbnailSize, canvas);
+          }
+          // Copy canvas content using drawImage (cloneNode doesn't copy pixel data)
+          const canvasClone = document.createElement('canvas');
+          canvasClone.width = canvas.width;
+          canvasClone.height = canvas.height;
+          const cloneCtx = canvasClone.getContext('2d');
+          if (cloneCtx) {
+            cloneCtx.drawImage(canvas, 0, 0);
+          }
+          canvasClone.className = 'tl-frame-canvas';
+          canvasClone.setAttribute('draggable', 'false');
+          thumb.appendChild(canvasClone);
+        } catch {
+          // Graceful degradation - show empty frame on error
         }
-        // Copy canvas content using drawImage (cloneNode doesn't copy pixel data)
-        const canvasClone = document.createElement('canvas');
-        canvasClone.width = canvas.width;
-        canvasClone.height = canvas.height;
-        const cloneCtx = canvasClone.getContext('2d');
-        if (cloneCtx) {
-          cloneCtx.drawImage(canvas, 0, 0);
-        }
-        canvasClone.className = 'tl-frame-canvas';
-        canvasClone.setAttribute('draggable', 'false');
-        thumb.appendChild(canvasClone);
-      } catch {
-        // Graceful degradation - show empty frame on error
       }
+
+      fragment.appendChild(thumb);
     }
 
-    filmstrip.appendChild(thumb);
-  }
+    filmstrip.replaceChildren(fragment);
+  };
+
   track.appendChild(filmstrip);
 
   // ═══════════════════════════════════════════════════════════
@@ -471,6 +487,19 @@ export function renderTimeline(container, clip, currentFrame, selectedRange, han
   // ═══════════════════════════════════════════════════════════
   container.innerHTML = '';
   container.appendChild(timeline);
+
+  // Adapt thumbnail density to the rendered track width so narrow viewports
+  // never crush thumbnails into clipped slivers.
+  populateFilmstrip(getOptimalThumbnailCount(track.clientWidth, MAX_THUMBNAILS));
+
+  if (typeof ResizeObserver === 'function') {
+    const resizeObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect?.width ?? track.clientWidth;
+      populateFilmstrip(getOptimalThumbnailCount(width, MAX_THUMBNAILS));
+    });
+    resizeObserver.observe(track);
+    cleanups.push(() => resizeObserver.disconnect());
+  }
 
   return () => {
     cleanups.forEach((fn) => {

@@ -355,15 +355,17 @@
 
 /* Aspect Ratio Buttons */
 .aspect-ratio-buttons {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .aspect-btn {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-sm);
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--font-size-xs);
   font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
   color: var(--color-text-secondary);
   background: var(--color-bg-tertiary);
   border: 1px solid var(--color-border);
@@ -538,9 +540,10 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  /* Inline padding keeps the IN/OUT grips clear of the window edge; ruler
-     and track share it, so their 0-100% spaces stay aligned */
-  padding: 0 var(--space-3);
+  /* Inline padding reserves clean outer lanes for the IN/OUT trim handles so
+     they never overlap the first/last thumbnails; ruler and track share it,
+     so their 0-100% coordinate spaces stay pixel-aligned */
+  padding: 0 22px;
   box-sizing: border-box;
   background: var(--color-bg);
   user-select: none;
@@ -609,12 +612,10 @@
   flex: 1;
   min-height: 0;
   cursor: pointer;
-  overflow: hidden;
-  /* Shared reference box: absolutely-positioned children (filmstrip,
-     selection layer, playhead) are offset from this padding edge, so
-     giving the padding to the track (not the filmstrip alone) keeps every
-     layer's 0-100% coordinate space identical (issue #99, fix 1). */
-  padding: 4px;
+  /* Handles sit flush outside the 0-100% selection box inside .tl's horizontal
+     gutters, so the track itself must not clip them */
+  overflow: visible;
+  margin: 4px 0;
 }
 
 .tl--scrubbing .tl-track {
@@ -628,7 +629,9 @@
   position: absolute;
   inset: 0;
   display: flex;
-  gap: 1px;
+  gap: 2px;
+  border-radius: 3px;
+  overflow: hidden;
 }
 
 .tl-frame {
@@ -716,20 +719,20 @@
   box-shadow:
     inset 0 0 0 2px var(--color-selection),
     0 0 20px rgba(34, 211, 238, 0.15);
-  border-radius: 3px;
+  border-radius: 0;
   transition:
     left 0.05s ease-out,
     width 0.05s ease-out;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   HANDLES - Large Touch Targets
+   HANDLES - Flush Outer Trim Brackets
    ───────────────────────────────────────────────────────────────────────────── */
 .tl-handle {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 44px;
+  width: 22px;
   display: flex;
   align-items: center;
   cursor: ew-resize;
@@ -737,27 +740,35 @@
   z-index: var(--z-timeline-handle);
 }
 
-/* Handle Grip - Visual grab target */
+/* Handle Grip - Visual grab target sitting flush outside selection edges */
 .tl-handle-grip {
-  width: 14px;
-  height: 64px;
-  max-height: 80%;
+  width: 12px;
+  height: 100%;
   background: var(--color-selection);
-  border-radius: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--color-on-primary);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(0, 0, 0, 0.35),
     0 2px 8px rgba(0, 0, 0, 0.3);
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.tl-handle--in .tl-handle-grip {
+  border-radius: 4px 0 0 4px;
+}
+
+.tl-handle--out .tl-handle-grip {
+  border-radius: 0 4px 4px 0;
 }
 
 .tl-handle-grip svg {
-  width: 8px;
-  height: 24px;
-  opacity: 0.8;
+  width: 7px;
+  height: 22px;
+  opacity: 0.85;
 }
 
 .tl-handle:focus-visible .tl-handle-grip {
@@ -777,7 +788,7 @@
 
 /* Handle Wing - Extended hit area visualization */
 .tl-handle-wing {
-  width: 12px;
+  width: 10px;
   height: 100%;
   background: linear-gradient(to right, transparent 0%, rgba(34, 211, 238, 0.15) 100%);
   opacity: 0;
@@ -798,7 +809,6 @@
 
 .tl-handle:hover .tl-handle-grip {
   background: var(--color-selection-handle);
-  transform: scaleY(1.05);
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.2),
     0 0 16px rgba(103, 232, 249, 0.4),
@@ -807,7 +817,6 @@
 
 .tl-handle--dragging .tl-handle-grip {
   background: #a5f3fc;
-  transform: scaleY(1.08) scaleX(1.1);
   box-shadow:
     0 0 0 2px rgba(165, 243, 252, 0.5),
     0 0 24px rgba(103, 232, 249, 0.6),
@@ -1444,14 +1453,12 @@
 }
 
 .editor-sidebar-left .clips-sidebar-memory {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-2xs);
-  color: var(--color-text-muted);
+  padding: var(--space-2) var(--space-2);
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  color: var(--color-text-secondary);
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  border-bottom: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .editor-sidebar-left .clips-sidebar-memory--warning {

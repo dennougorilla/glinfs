@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_THUMBNAIL_COUNT,
   frameToPercent,
   frameToThumbnailSlot,
+  getOptimalThumbnailCount,
   getThumbnailFrameIndices,
+  MIN_THUMBNAIL_WIDTH,
   percentToFrame,
 } from '../../../src/features/editor/timeline-mapping.js';
 
@@ -89,6 +92,29 @@ describe('timeline-mapping (issue #99, fix 1)', () => {
 
     it('returns -1 for an empty clip', () => {
       expect(frameToThumbnailSlot(0, 0, 30)).toBe(-1);
+    });
+  });
+
+  describe('getOptimalThumbnailCount', () => {
+    it('falls back to maxCount when track width is unmeasured or non-positive', () => {
+      expect(getOptimalThumbnailCount(0)).toBe(DEFAULT_THUMBNAIL_COUNT);
+      expect(getOptimalThumbnailCount(-100)).toBe(DEFAULT_THUMBNAIL_COUNT);
+      expect(getOptimalThumbnailCount(Number.NaN, 20)).toBe(20);
+    });
+
+    it('adapts thumbnail count to track width so narrow tracks do not clip cells', () => {
+      const narrow = getOptimalThumbnailCount(980);
+      const desktop = getOptimalThumbnailCount(1236);
+
+      expect(narrow).toBe(Math.floor(980 / MIN_THUMBNAIL_WIDTH));
+      expect(desktop).toBe(Math.floor(1236 / MIN_THUMBNAIL_WIDTH));
+      expect(narrow).toBeLessThan(desktop);
+      expect(desktop).toBeLessThanOrEqual(DEFAULT_THUMBNAIL_COUNT);
+    });
+
+    it('clamps to at least 2 thumbnails and at most maxCount', () => {
+      expect(getOptimalThumbnailCount(20)).toBe(2);
+      expect(getOptimalThumbnailCount(10000)).toBe(DEFAULT_THUMBNAIL_COUNT);
     });
   });
 });

@@ -34,7 +34,7 @@ import { BEATS, CYCLE, easeInOut, easeOut, frameTime, lerp, STRIP, seg } from '.
 const SHOT = { x: 1, y: 19, w: LW * 2, h: LH * 2 };
 /** Where the GIF card puts its picture */
 const GIF_BOX = { x: 350, y: 10, w: 240, h: 128 };
-const STRIP_Y = 198;
+const STRIP_Y = 200;
 
 /**
  * Add a rounded rectangle to the current path. The app supports Chrome 94,
@@ -396,10 +396,10 @@ export function drawStage(ctx, t, scene) {
   ctx.fillStyle = P.muted;
   font(500, 9, P.mono);
   ctx.textBaseline = 'middle';
-  ctx.fillText(`−${bufferSeconds}s`, 0, y0 - 9);
+  ctx.fillText(`−${bufferSeconds}s`, 0, y0 - 12);
   ctx.fillStyle = P.rec;
   ctx.textAlign = 'right';
-  ctx.fillText('now', 600, y0 - 9);
+  ctx.fillText('now', 599, y0 - 12);
   ctx.textAlign = 'left';
   const thumbs = thumbnails(buffers, cast, backdrop, plates, scale);
   ctx.save();
@@ -450,7 +450,7 @@ export function drawStage(ctx, t, scene) {
   ctx.shadowColor = P.rec;
   ctx.shadowBlur = 6;
   ctx.fillStyle = P.rec;
-  ctx.fillRect(597, y0 - 4, 2, 48);
+  ctx.fillRect(597, y0 + 1, 2, 39);
   ctx.restore();
 
   // the loop fades in and out as one picture: erasing a share of every pixel
